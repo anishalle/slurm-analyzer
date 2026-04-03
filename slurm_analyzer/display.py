@@ -311,7 +311,7 @@ def _show_max_allocatable(console: Console, data: ClusterData) -> None:
 
     # Max CPU — pure CPU nodes only (no GPUs), sorted by free CPUs
     cpu_only = sorted(
-        [n for n in available if not n.is_gpu_node],
+        [n for n in available if not n.is_gpu_node and "vdi" not in n.partitions],
         key=lambda n: n.cpu_free,
         reverse=True,
     )
