@@ -309,36 +309,35 @@ def _show_max_allocatable(console: Console, data: ClusterData) -> None:
     table.add_column("GPUs", justify="right")
     table.add_column("Command", style="dim")
 
-    # Best CPU-only node
-    cpu_nodes = sorted(available, key=lambda n: n.cpu_free, reverse=True)
-    if cpu_nodes:
-        best = cpu_nodes[0]
-        partition = best.partitions[0] if best.partitions else "normal"
-        mem_gb = int(best.avail_memory_gb)
-        cmd = f"srun -p {partition} -N 1 -c {best.cpu_free} --mem={mem_gb}G --pty bash"
+    # Max CPU — pure CPU nodes only (no GPUs), sorted by free CPUs
+    cpu_only = sorted(
+        [n for n in available if not n.is_gpu_node],
+        key=lambda n: n.cpu_free,
+        reverse=True,
+    )
+    best_cpu: Optional[NodeInfo] = cpu_only[0] if cpu_only else None
+    if best_cpu:
+        partition = best_cpu.partitions[0] if best_cpu.partitions else "normal"
+        mem_gb = int(best_cpu.avail_memory_gb)
+        cmd = f"srun -p {partition} -N 1 -c {best_cpu.cpu_free} --mem={mem_gb}G --pty bash"
         table.add_row(
             "Max CPU",
             partition,
-            best.name,
-            str(best.cpu_free),
+            best_cpu.name,
+            str(best_cpu.cpu_free),
             f"{mem_gb}G",
             "-",
             cmd,
         )
 
-    # Best GPU node (most free GPUs)
+    # Max GPU — node with the most free GPUs, CPUs scaled proportionally
     gpu_avail = [n for n in available if n.free_gpus > 0]
     if gpu_avail:
         best_gpu = sorted(gpu_avail, key=lambda n: n.free_gpus, reverse=True)[0]
         partition = best_gpu.partitions[0] if best_gpu.partitions else "normal"
         mem_gb = int(best_gpu.avail_memory_gb)
-        # Scale CPUs proportionally to GPUs
-        if best_gpu.total_gpus > 0:
-            cpus_per_gpu = best_gpu.cpu_total // best_gpu.total_gpus
-            suggested_cpus = cpus_per_gpu * best_gpu.free_gpus
-        else:
-            suggested_cpus = best_gpu.cpu_free
-        suggested_cpus = min(suggested_cpus, best_gpu.cpu_free)
+        cpus_per_gpu = best_gpu.cpu_total // best_gpu.total_gpus if best_gpu.total_gpus else best_gpu.cpu_free
+        suggested_cpus = min(cpus_per_gpu * best_gpu.free_gpus, best_gpu.cpu_free)
         cmd = (
             f"srun -p {partition} -N 1 -c {suggested_cpus} "
             f"--mem={mem_gb}G --gpus={best_gpu.free_gpus} --pty bash"
@@ -353,10 +352,10 @@ def _show_max_allocatable(console: Console, data: ClusterData) -> None:
             cmd,
         )
 
-    # Best memory node
-    mem_nodes = sorted(available, key=lambda n: n.avail_memory_gb, reverse=True)
-    if mem_nodes and mem_nodes[0] != cpu_nodes[0]:
-        best_mem = mem_nodes[0]
+    # Max Memory — CPU-only nodes first; show only if different from best_cpu
+    mem_cpu_only = sorted(cpu_only, key=lambda n: n.avail_memory_gb, reverse=True)
+    best_mem: Optional[NodeInfo] = mem_cpu_only[0] if mem_cpu_only else None
+    if best_mem and best_mem != best_cpu:
         partition = best_mem.partitions[0] if best_mem.partitions else "normal"
         mem_gb = int(best_mem.avail_memory_gb)
         cmd = f"srun -p {partition} -N 1 -c {best_mem.cpu_free} --mem={mem_gb}G --pty bash"
@@ -366,7 +365,7 @@ def _show_max_allocatable(console: Console, data: ClusterData) -> None:
             best_mem.name,
             str(best_mem.cpu_free),
             f"{mem_gb}G",
-            f"{best_mem.free_gpus}" if best_mem.free_gpus > 0 else "-",
+            "-",
             cmd,
         )
 

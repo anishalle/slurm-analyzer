@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# sla — shell wrapper for slurm-analyzer
+# Drop this anywhere on your PATH (e.g. ~/.local/bin/sla) and chmod +x it.
+#
+# If you move the project, update SLA_PROJECT_DIR below, or set the env var:
+#   export SLA_PROJECT_DIR=/path/to/slurm-analyzer
+
+SLA_PROJECT_DIR="${SLA_PROJECT_DIR:-/home/axa230262/programs/slurm-analyzer}"
+
+# Locate uv — check ~/.local/bin first (common uv install location on HPC)
+if command -v uv &>/dev/null; then
+    UV=uv
+elif [ -x "$HOME/.local/bin/uv" ]; then
+    UV="$HOME/.local/bin/uv"
+elif [ -x "$HOME/.cargo/bin/uv" ]; then
+    UV="$HOME/.cargo/bin/uv"
+else
+    echo "Error: 'uv' not found. Install it with:" >&2
+    echo "  curl -LsSf https://astral.sh/uv/install.sh | sh" >&2
+    exit 1
+fi
+
+exec "$UV" run --directory "$SLA_PROJECT_DIR" sla "$@"
