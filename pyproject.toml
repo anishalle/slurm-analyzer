@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slurm-analyzer"
+version = "1.0.0"
+description = "Analyze Slurm cluster resources — GPUs, CPUs, memory, and optimal allocation commands"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+dependencies = [
+    "rich>=13.0",
+    "click>=8.0",
+]
+
+[project.scripts]
+slurm-analyzer = "slurm_analyzer.cli:main"
+sla = "slurm_analyzer.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["slurm_analyzer*"]

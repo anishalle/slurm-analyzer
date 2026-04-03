@@ -1,0 +1,14 @@
+Metadata-Version: 2.4
+Name: slurm-analyzer
+Version: 1.0.0
+Summary: Analyze Slurm cluster resources — GPUs, CPUs, memory, and optimal allocation commands
+License: MIT
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: rich>=13.0
+Requires-Dist: click>=8.0
+Dynamic: license-file
+
+# slurm-analyzer
+parse sinfo to see what nodes are available, how many gpus you can access, memory, and other useful metrics

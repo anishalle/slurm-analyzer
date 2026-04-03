@@ -1,0 +1,3 @@
+[console_scripts]
+sla = slurm_analyzer.cli:main
+slurm-analyzer = slurm_analyzer.cli:main
